@@ -3,7 +3,7 @@
   "use strict";
   const btn = document.createElement('button');
   btn.id = 'musicBtn';
-  btn.textContent = '♪ ' + track.title + ' OFF';
+  btn.textContent = '♪ Music OFF';
   btn.style.cssText = 'position:fixed;right:18px;top:64px;z-index:50;border:1px solid rgba(255,255,255,.9);cursor:pointer;padding:10px 15px;border-radius:999px;font-weight:800;color:#17456e;background:rgba(255,255,255,.85);box-shadow:0 8px 20px rgba(8,40,80,.12),inset 0 1px 0 #fff;font-family:inherit;font-size:14px';
   document.body.appendChild(btn);
 
