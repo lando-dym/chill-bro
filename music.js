@@ -100,11 +100,16 @@
     btn.style.color = '#17456e';
     localStorage.setItem('chillBroMusic', '0');localStorage.setItem('chillBroPlaying','0');
   }
-  btn.addEventListener('click', () => playing ? stop() : start());
+  let armed = false;
+  btn.addEventListener('click', () => {
+    if (armed) { armed = false; return; } // first click already started it via pointerdown
+    playing ? stop() : start();
+  });
   // If user had music on last visit, start on first interaction (browser autoplay rule)
   if (localStorage.getItem('chillBroMusic') === '1') {
     btn.textContent = '♪ ' + track.title + ' ON';
-    const once = () => { if (!playing) start(); document.removeEventListener('pointerdown', once); };
+    armed = true;
+    const once = () => { if (!playing) start(); armed = true; setTimeout(()=>armed=false,50); document.removeEventListener('pointerdown', once); };
     document.addEventListener('pointerdown', once);
   }
 })();
