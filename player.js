@@ -168,10 +168,10 @@
       document.body.appendChild(ov);
       const pl=document.getElementById('cbPlayer');pl.style.zIndex='57';
       // slim mini-player while in game: title + controls only
-      pl.style.width='min(92vw,340px)';pl.style.padding='8px 14px 4px';pl.style.bottom='10px';
+      pl.style.width='min(92vw,300px)';pl.style.padding='8px 14px 4px';pl.style.bottom='auto';pl.style.top='14px';pl.style.left='auto';pl.style.right='14px';pl.style.transform='none';
       ['cbArt','cbSeekRow','cbVolRow','cbLoop'].forEach(id=>document.getElementById(id).style.display='none');
       ov.querySelector('#cbCloseGame').onclick = () => { ov.remove();
-        pl.style.width='min(94vw,520px)';pl.style.padding='16px 18px 14px';pl.style.bottom='16px';
+        pl.style.width='min(94vw,520px)';pl.style.padding='16px 18px 14px';pl.style.bottom='16px';pl.style.top='auto';pl.style.left='50%';pl.style.right='auto';pl.style.transform='translateX(-50%)';
         ['cbArt','cbSeekRow','cbVolRow','cbLoop'].forEach(id=>document.getElementById(id).style.display='');
         document.getElementById('cbArt').style.display='flex'; };
     });
