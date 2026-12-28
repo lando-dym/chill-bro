@@ -67,7 +67,7 @@
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass'; lp.frequency.value = 3200;
-      master = ctx.createGain(); master.gain.value = 1.6;
+      master = ctx.createGain(); master.gain.value = 2.6;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -18; comp.ratio.value = 6;
       master.connect(lp).connect(comp).connect(ctx.destination);
