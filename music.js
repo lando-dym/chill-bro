@@ -32,7 +32,7 @@
     o.type = 'sine';
     o.frequency.setValueAtTime(120, t);
     o.frequency.exponentialRampToValueAtTime(45, t + 0.18);
-    g.gain.setValueAtTime(0.16, t);
+    g.gain.setValueAtTime(0.32, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
     o.connect(g).connect(master); o.start(t); o.stop(t + 0.25);
   }
@@ -48,13 +48,13 @@
   }
   function scheduleBar(t, idx) {
     const chord = CHORDS[idx % 4];
-    chord.forEach((f, i) => note(f, t + i * 0.06, BAR, 0.045, 'triangle'));
-    note(BASS[idx % 4], t, BAR * 0.9, 0.07, 'sine');
+    chord.forEach((f, i) => note(f, t + i * 0.06, BAR, 0.085, 'triangle'));
+    note(BASS[idx % 4], t, BAR * 0.9, 0.14, 'sine');
     // gentle melody sparkle, pentatonic-ish
     const mel = [440, 523.25, 587.33, 659.25, 783.99];
-    if (Math.random() < 0.85) note(mel[(Math.random() * mel.length) | 0], t + BAR * (0.25 + Math.random() * 0.5), 1.4, 0.028, 'sine');
+    if (Math.random() < 0.85) note(mel[(Math.random() * mel.length) | 0], t + BAR * (0.25 + Math.random() * 0.5), 1.4, 0.06, 'sine');
     kick(t); kick(t + BAR / 2);
-    for (let i = 0; i < 8; i++) hat(t + i * BAR / 8, i % 2 ? 0.012 : 0.02);
+    for (let i = 0; i < 8; i++) hat(t + i * BAR / 8, i % 2 ? 0.022 : 0.038);
   }
   function scheduler() {
     while (nextBar < ctx.currentTime + 0.6) {
@@ -67,8 +67,10 @@
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass'; lp.frequency.value = 3200;
-      master = ctx.createGain(); master.gain.value = 0.9;
-      master.connect(lp).connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = 1.6;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 6;
+      master.connect(lp).connect(comp).connect(ctx.destination);
     }
     ctx.resume();
     playing = true; bar = 0; nextBar = ctx.currentTime + 0.1;
