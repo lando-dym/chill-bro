@@ -15,7 +15,7 @@
       chords:[[293.66,369.99,440,554.37],[246.94,293.66,369.99,440],[220,277.18,329.63,440],[246.94,311.13,369.99,493.88]],
       bass:[146.83,123.47,110,123.47], mel:[587.33,659.25,739.99,880,987.77], wave:'square', kicks:[0,.375,.5,.875], hats:12, melP:1 }
   ];
-  let idx = 0, playing = false, elapsed = 0, lastTick = 0;
+  let idx = Math.min(3,Math.max(0,+localStorage.getItem('chillBroTrack')||0)), playing = false, elapsed = 0, lastTick = 0;
   let ctx = null, master = null, timer = null, nextBar = 0, bar = 0;
 
   const wrap = document.createElement('div');
@@ -57,7 +57,8 @@
   let loopOne = false;
   const fmt = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
 
-  function render() {
+  function saveState(){localStorage.setItem('chillBroTrack',idx);localStorage.setItem('chillBroVol',$('cbVol').value);localStorage.setItem('chillBroPlaying',playing?'1':'0');}
+  function render() { saveState();
     const t = TRACKS[idx];
     $('cbArt').style.background = t.grad;
     $('cbArt').textContent = t.icon;
@@ -155,5 +156,6 @@
     elapsed = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * TRACKS[idx].dur;
     render();
   };
+  $('cbVol').value = localStorage.getItem('chillBroVol') || 80;
   render();
 })();
