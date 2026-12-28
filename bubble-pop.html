@@ -41,9 +41,26 @@ a.back{pointer-events:auto;text-decoration:none;font-weight:700;font-size:14px;c
 #pauseBtn{position:fixed;right:18px;bottom:18px;z-index:6;border:1px solid rgba(255,255,255,.9);cursor:pointer;
  padding:11px 16px;border-radius:999px;font-weight:800;color:#17456e;background:rgba(255,255,255,.82);
  box-shadow:0 8px 20px rgba(8,40,80,.12),inset 0 1px 0 #fff}
+
+body[data-diff="medium"]{background:linear-gradient(180deg,#6fc7f5 0%,#9fdcff 36%,#cdeffd 60%,#a9e8ae 84%,#7ed492 100%)}
+body[data-diff="hard"]{background:linear-gradient(180deg,#5a7fd6 0%,#e8907a 46%,#f7c08a 64%,#8a9a5b 86%,#5f7a45 100%)}
+body[data-diff="hard"] .hill{background:linear-gradient(180deg,#7a8a52,#4c5e36)}
+body[data-diff="hard"] .hill.back{background:linear-gradient(180deg,#97a468,#67784a)}
+body[data-diff="hard"] .cloud{background:rgba(255,226,200,.8)}
+body[data-diff="extreme"]{background:linear-gradient(180deg,#2c2a55 0%,#5b3a6e 42%,#a34a5e 66%,#3d4a3a 88%,#26331f 100%)}
+body[data-diff="extreme"] .hill{background:linear-gradient(180deg,#44543c,#26331f)}
+body[data-diff="extreme"] .hill.back{background:linear-gradient(180deg,#55684c,#33402a)}
+body[data-diff="extreme"] .cloud{background:rgba(210,190,230,.55)}
+body[data-diff="immortal"]{background:linear-gradient(180deg,#0d0d1a 0%,#241430 42%,#571f2b 68%,#1c2418 90%,#10150d 100%)}
+body[data-diff="immortal"] .hill{background:linear-gradient(180deg,#2a3626,#141b10)}
+body[data-diff="immortal"] .hill.back{background:linear-gradient(180deg,#37452f,#1d2817)}
+body[data-diff="immortal"] .cloud{background:rgba(160,140,190,.35)}
+#hearts{color:#ff4d6d;letter-spacing:2px}
+.ghost{margin-top:12px;border:1px solid rgba(31,143,224,.4);background:rgba(255,255,255,.9);color:#17456e;
+ font-weight:800;padding:12px 22px;border-radius:999px;cursor:pointer;font-size:15px}
 </style>
 </head>
-<body>
+<body data-diff="easy">
 <div class="cloud" style="width:220px;height:54px;top:12%;left:6%"></div>
 <div class="cloud" style="width:300px;height:64px;top:20%;right:4%"></div>
 <div class="cloud" style="width:170px;height:44px;top:34%;left:16%"></div>
@@ -54,19 +71,22 @@ a.back{pointer-events:auto;text-decoration:none;font-weight:700;font-size:14px;c
   <div class="stat"><small>SCORE</small><b id="score">0</b></div>
   <div class="stat"><small>TIME</small><b id="time">30</b></div>
   <div class="stat"><small>COMBO</small><b id="combo">×1</b></div>
+  <div class="stat hidden" id="heartsBox"><small>LIVES</small><b id="hearts">♥♥♥♥♥</b></div>
 </div>
 <div class="panel" id="menu">
   <h1>Bubble <span>Pop</span></h1>
   <p>Pop the bubbles as they float up. Smaller bubbles are rarer — and worth way more.</p>
+  <div class="times" id="diffs"></div>
   <div class="times" id="times"></div>
   <button class="big" id="startBtn">Start popping</button>
   <div class="legend">🫧 big = 10 pts &nbsp;·&nbsp; medium = 25 &nbsp;·&nbsp; small = 50 &nbsp;·&nbsp; tiny gold = 100<br>
-  Chain pops quickly to raise your combo. Best score: <b id="best">0</b></div>
+  Extreme &amp; Immortal: every 5 bubbles past the line costs 1 heart. Best score: <b id="best">0</b></div>
 </div>
 <div class="panel hidden" id="over">
   <h1>Time's <span>up!</span></h1>
   <p id="result"></p>
-  <button class="big" id="againBtn">Play again</button>
+  <button class="big" id="againBtn">Play again</button><br>
+  <button class="ghost" id="menuBtn">← Change time / difficulty</button>
   <div class="legend">Best score: <b id="best2">0</b></div>
 </div>
 <button id="pauseBtn" class="hidden">Pause</button>
@@ -99,18 +119,27 @@ const SIZES=[ // r range, points, weight (rarity), speed bonus
  {r:[20,30],pts:50,w:16,sp:30},
  {r:[12,18],pts:100,w:6,sp:52,gold:true}
 ];
-const totalW=SIZES.reduce((a,s)=>a+s.w,0);
-function pickSize(){let n=Math.random()*totalW;for(const s of SIZES){if((n-=s.w)<=0)return s;}return SIZES[0];}
+function pickSize(){const w=DIFFS[diff].weights;let n=Math.random()*100;
+ for(let i=0;i<SIZES.length;i++){if((n-=w[i])<=0)return SIZES[i];}return SIZES[0];}
 
 let bubbles=[],parts=[],floats=[];
 let playing=false,paused=false,score=0,combo=1,lastPop=0,timeLeft=30,duration=30,spawnAcc=0,lastT=0,popped=0;
+const DIFFS={
+ easy:{label:'Easy',speed:.72,rate:.52,weights:[52,30,13,5],lives:false},
+ medium:{label:'Medium',speed:.88,rate:.46,weights:[46,32,16,6],lives:false},
+ hard:{label:'Hard',speed:1.12,rate:.40,weights:[36,34,21,9],lives:false},
+ extreme:{label:'Extreme',speed:1.30,rate:.36,weights:[28,34,26,12],lives:true},
+ immortal:{label:'Immortal',speed:1.55,rate:.32,weights:[20,32,32,16],lives:true}
+};
+let diff='easy',hearts=5,escaped=0;
+const LINE_Y=132;
 const $=id=>document.getElementById(id);
 const bestKey='chillBroBubbleBest';
 let best=+localStorage.getItem(bestKey)||0;
 $('best').textContent=best;
 
-const TIMES=[20,30,60,120,180,300];
-const label=s=>s<60?s+'s':(s/60)+' min';
+const TIMES=[10,20,30,40,50,60,90,120,180,240];
+const label=s=>s<60?s+'s':(s%60===0?(s/60)+' min':Math.floor(s/60)+'m '+(s%60)+'s');
 TIMES.forEach(s=>{
   const b=document.createElement('button');b.textContent=label(s);
   if(s===30)b.classList.add('sel');
@@ -118,10 +147,18 @@ TIMES.forEach(s=>{
   $('times').appendChild(b);
 });
 
+Object.keys(DIFFS).forEach(k=>{
+  const b=document.createElement('button');b.textContent=DIFFS[k].label;
+  if(k==='easy')b.classList.add('sel');
+  b.onclick=()=>{diff=k;document.body.dataset.diff=k;
+    document.querySelectorAll('#diffs button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+    $('heartsBox').classList.toggle('hidden',!DIFFS[k].lives);};
+  $('diffs').appendChild(b);
+});
 function spawn(){
   const s=pickSize(),r=s.r[0]+Math.random()*(s.r[1]-s.r[0]);
   bubbles.push({x:r+Math.random()*(W-2*r),y:H+r+10,r,pts:s.pts,gold:!!s.gold,
-    vy:-(55+Math.random()*45+s.sp),ph:Math.random()*6.28,amp:14+Math.random()*22,
+    vy:-(55+Math.random()*45+s.sp)*DIFFS[diff].speed,ph:Math.random()*6.28,amp:14+Math.random()*22,
     img:s.gold?GOLD:SPRITES[(Math.random()*SPRITES.length)|0],born:performance.now()});
 }
 function burst(x,y,gold){
@@ -131,20 +168,20 @@ function burst(x,y,gold){
   if(parts.length>260)parts.splice(0,parts.length-260);
 }
 function start(){
-  bubbles=[];parts=[];floats=[];score=0;combo=1;popped=0;timeLeft=duration;spawnAcc=0;
+  bubbles=[];parts=[];floats=[];score=0;combo=1;popped=0;hearts=5;escaped=0;timeLeft=duration;spawnAcc=0;
   playing=true;paused=false;lastT=performance.now();
   $('menu').classList.add('hidden');$('over').classList.add('hidden');
   $('pauseBtn').classList.remove('hidden');$('pauseBtn').textContent='Pause';
   updateHud();requestAnimationFrame(loop);
 }
-function end(){
+function end(lost){
   playing=false;$('pauseBtn').classList.add('hidden');
   if(score>best){best=score;localStorage.setItem(bestKey,best);}
-  $('result').innerHTML='You popped <b>'+popped+'</b> bubbles and scored <b>'+score+'</b> points.';
+  $('result').innerHTML=(lost?'Out of hearts! ':'')+'You popped <b>'+popped+'</b> bubbles and scored <b>'+score+'</b> points.';
   $('best').textContent=best;$('best2').textContent=best;
   $('over').classList.remove('hidden');
 }
-function updateHud(){$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);$('combo').textContent='×'+combo;}
+function updateHud(){$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);$('combo').textContent='×'+combo;$('hearts').textContent='♥'.repeat(hearts)+'♡'.repeat(5-hearts);}
 
 function loop(t){
   if(!playing)return;
@@ -153,10 +190,13 @@ function loop(t){
     timeLeft-=dt;
     if(timeLeft<=0){timeLeft=0;updateHud();end();return;}
     spawnAcc+=dt;
-    const rate=.42; // ~2.4 bubbles/sec
+    const rate=DIFFS[diff].rate;
     while(spawnAcc>rate){spawnAcc-=rate;if(bubbles.length<42)spawn();}
     if(t-lastPop>1600&&combo!==1){combo=1;}
     for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.y+=b.vy*dt;b.ph+=dt*1.6;
+      if(DIFFS[diff].lives&&!b.counted&&b.y-b.r<LINE_Y){b.counted=true;escaped++;
+        if(escaped%5===0){hearts--;floats.push({x:W/2,y:LINE_Y+34,txt:'-1 ♥',life:.9,gold:true});
+          if(hearts<=0){hearts=0;updateHud();end(true);return;}}}
       if(b.y<-b.r-16)bubbles.splice(i,1);}
     for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;
       if(p.life<=0)parts.splice(i,1);}
@@ -165,6 +205,8 @@ function loop(t){
     updateHud();
   }
   ctx.clearRect(0,0,W,H);
+  if(DIFFS[diff].lives){ctx.strokeStyle='rgba(255,77,109,.85)';ctx.lineWidth=2;ctx.setLineDash([10,8]);
+    ctx.beginPath();ctx.moveTo(0,LINE_Y);ctx.lineTo(W,LINE_Y);ctx.stroke();ctx.setLineDash([]);}
   for(const b of bubbles){
     const x=b.x+Math.sin(b.ph)*b.amp*.35,d=b.r*2;
     ctx.drawImage(b.img,x-b.r,b.y-b.r,d,d);
@@ -205,6 +247,7 @@ canvas.addEventListener('pointerdown',e=>{
 });
 $('startBtn').onclick=start;
 $('againBtn').onclick=start;
+$('menuBtn').onclick=()=>{$('over').classList.add('hidden');$('menu').classList.remove('hidden');};
 $('pauseBtn').onclick=()=>{
   paused=!paused;lastT=performance.now();
   $('pauseBtn').textContent=paused?'Resume':'Pause';
