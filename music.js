@@ -1,6 +1,7 @@
 // Chill Bro built-in music: generated lofi loop, no audio files, no lag.
 (() => {
   "use strict";
+  if (new URLSearchParams(location.search).has("embedded")) return; // homepage player handles music
   const btn = document.createElement('button');
   btn.id = 'musicBtn';
   btn.textContent = '♪ Music OFF';
