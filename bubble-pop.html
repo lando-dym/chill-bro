@@ -78,6 +78,7 @@ body[data-diff="immortal"] .cloud{background:rgba(160,140,190,.35)}
   <p>Pop the bubbles as they float up. Smaller bubbles are rarer — and worth way more.</p>
   <div class="times" id="diffs"></div>
   <div class="times" id="times"></div>
+  <button class="ghost" id="swipeBtn" style="margin:0 0 14px">Swipe mode: OFF</button><br>
   <button class="big" id="startBtn">Start popping</button>
   <div class="legend">🫧 big = 10 pts &nbsp;·&nbsp; medium = 25 &nbsp;·&nbsp; small = 50 &nbsp;·&nbsp; tiny gold = 100<br>
   Extreme &amp; Immortal: every 5 bubbles past the line costs 1 heart. Best score: <b id="best">0</b></div>
@@ -90,6 +91,7 @@ body[data-diff="immortal"] .cloud{background:rgba(160,140,190,.35)}
   <div class="legend">Best score: <b id="best2">0</b></div>
 </div>
 <button id="pauseBtn" class="hidden">Pause</button>
+<button id="swipeBtn2" class="hidden" style="position:fixed;left:18px;bottom:18px;z-index:6;border:1px solid rgba(255,255,255,.9);cursor:pointer;padding:11px 16px;border-radius:999px;font-weight:800;color:#17456e;background:rgba(255,255,255,.82);box-shadow:0 8px 20px rgba(8,40,80,.12),inset 0 1px 0 #fff">Swipe: OFF</button>
 <script>
 "use strict";
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:true});
@@ -131,7 +133,7 @@ const DIFFS={
  extreme:{label:'Extreme',speed:1.30,rate:.36,weights:[28,34,26,12],lives:true},
  immortal:{label:'Immortal',speed:1.55,rate:.32,weights:[20,32,32,16],lives:true}
 };
-let diff='easy',hearts=5,escaped=0;
+let diff='easy',hearts=5,escaped=0,swipe=localStorage.getItem('chillBroSwipe')==='1';
 const LINE_Y=132;
 const $=id=>document.getElementById(id);
 const bestKey='chillBroBubbleBest';
@@ -158,7 +160,7 @@ Object.keys(DIFFS).forEach(k=>{
 function spawn(){
   const s=pickSize(),r=s.r[0]+Math.random()*(s.r[1]-s.r[0]);
   bubbles.push({x:r+Math.random()*(W-2*r),y:H+r+10,r,pts:s.pts,gold:!!s.gold,
-    vy:-(55+Math.random()*45+s.sp)*DIFFS[diff].speed,ph:Math.random()*6.28,amp:14+Math.random()*22,
+    vy:-(55+Math.random()*45+s.sp)*DIFFS[diff].speed*(swipe?1.18:1),ph:Math.random()*6.28,amp:14+Math.random()*22,
     img:s.gold?GOLD:SPRITES[(Math.random()*SPRITES.length)|0],born:performance.now()});
 }
 function burst(x,y,gold){
@@ -171,17 +173,17 @@ function start(){
   bubbles=[];parts=[];floats=[];score=0;combo=1;popped=0;hearts=5;escaped=0;timeLeft=duration;spawnAcc=0;
   playing=true;paused=false;lastT=performance.now();
   $('menu').classList.add('hidden');$('over').classList.add('hidden');
-  $('pauseBtn').classList.remove('hidden');$('pauseBtn').textContent='Pause';
+  $('pauseBtn').classList.remove('hidden');$('pauseBtn').textContent='Pause';$('swipeBtn2').classList.remove('hidden');
   updateHud();requestAnimationFrame(loop);
 }
 function end(lost){
-  playing=false;$('pauseBtn').classList.add('hidden');
+  playing=false;$('pauseBtn').classList.add('hidden');$('swipeBtn2').classList.add('hidden');
   if(score>best){best=score;localStorage.setItem(bestKey,best);}
   $('result').innerHTML=(lost?'Out of hearts! ':'')+'You popped <b>'+popped+'</b> bubbles and scored <b>'+score+'</b> points.';
   $('best').textContent=best;$('best2').textContent=best;
   $('over').classList.remove('hidden');
 }
-function updateHud(){$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);$('combo').textContent='×'+combo;$('hearts').textContent='♥'.repeat(hearts)+'♡'.repeat(5-hearts);}
+function updateHud(){$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);$('combo').textContent='×'+combo;$('hearts').textContent='♥'.repeat(hearts)+'♡'.repeat(5-hearts)+' '+(escaped%5)+'/5';}
 
 function loop(t){
   if(!playing)return;
@@ -194,7 +196,7 @@ function loop(t){
     while(spawnAcc>rate){spawnAcc-=rate;if(bubbles.length<42)spawn();}
     if(t-lastPop>1600&&combo!==1){combo=1;}
     for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.y+=b.vy*dt;b.ph+=dt*1.6;
-      if(DIFFS[diff].lives&&!b.counted&&b.y-b.r<LINE_Y){b.counted=true;escaped++;
+      if(DIFFS[diff].lives&&!b.counted&&b.y<LINE_Y){b.counted=true;escaped++;
         if(escaped%5===0){hearts--;floats.push({x:W/2,y:LINE_Y+34,txt:'-1 ♥',life:.9,gold:true});
           if(hearts<=0){hearts=0;updateHud();end(true);return;}}}
       if(b.y<-b.r-16)bubbles.splice(i,1);}
@@ -227,13 +229,12 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 
-// Instant input: pointerdown, topmost bubble first
-canvas.addEventListener('pointerdown',e=>{
-  if(!playing||paused)return;
-  const x=e.clientX,y=e.clientY,now=performance.now();
+// Instant input: pointerdown, topmost bubble first. Bubbles stay poppable after crossing the line.
+function popAt(x,y){
+  const now=performance.now();
   for(let i=bubbles.length-1;i>=0;i--){
     const b=bubbles[i],bx=b.x+Math.sin(b.ph)*b.amp*.35;
-    const dx=x-bx,dy=y-b.y,hit=b.r+8; // generous hitbox = feels responsive
+    const dx=x-bx,dy=y-b.y,hit=b.r+8;
     if(dx*dx+dy*dy<=hit*hit){
       bubbles.splice(i,1);popped++;
       combo=now-lastPop<1600?Math.min(8,combo+1):1;lastPop=now;
@@ -241,17 +242,45 @@ canvas.addEventListener('pointerdown',e=>{
       burst(bx,b.y,b.gold);
       floats.push({x:bx,y:b.y-b.r,txt:'+'+gain,life:.7,gold:b.gold});
       updateHud();
-      return;
+      return true;
     }
   }
+  return false;
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(!playing||paused)return;
+  popAt(e.clientX,e.clientY);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!playing||paused||!swipe)return;
+  // pop every bubble the cursor passes through
+  let guard=0;
+  while(popAt(e.clientX,e.clientY)&&++guard<12){}
+});
+function setSwipe(v){
+  swipe=v;localStorage.setItem('chillBroSwipe',v?'1':'0');
+  $('swipeBtn').textContent='Swipe mode: '+(v?'ON':'OFF');
+  $('swipeBtn2').textContent='Swipe: '+(v?'ON':'OFF');
+  $('swipeBtn').style.background=v?'linear-gradient(180deg,#54b8ff,#1f8fe0)':'rgba(255,255,255,.9)';
+  $('swipeBtn').style.color=v?'#fff':'#17456e';
+  $('swipeBtn2').style.background=v?'linear-gradient(180deg,#54b8ff,#1f8fe0)':'rgba(255,255,255,.82)';
+  $('swipeBtn2').style.color=v?'#fff':'#17456e';
+}
+$('swipeBtn').onclick=()=>setSwipe(!swipe);
+$('swipeBtn2').onclick=()=>setSwipe(!swipe);
+setSwipe(swipe);
+function togglePause(){
+  if(!playing)return;
+  paused=!paused;lastT=performance.now();
+  $('pauseBtn').textContent=paused?'Resume':'Pause';
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')togglePause();
 });
 $('startBtn').onclick=start;
 $('againBtn').onclick=start;
 $('menuBtn').onclick=()=>{bubbles=[];parts=[];floats=[];ctx.clearRect(0,0,W,H);$('over').classList.add('hidden');$('menu').classList.remove('hidden');};
-$('pauseBtn').onclick=()=>{
-  paused=!paused;lastT=performance.now();
-  $('pauseBtn').textContent=paused?'Resume':'Pause';
-};
+$('pauseBtn').onclick=togglePause;
 document.addEventListener('visibilitychange',()=>{lastT=performance.now();});
 </script>
 </body>
