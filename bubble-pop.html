@@ -283,6 +283,7 @@ $('menuBtn').onclick=()=>{bubbles=[];parts=[];floats=[];ctx.clearRect(0,0,W,H);$
 $('pauseBtn').onclick=togglePause;
 document.addEventListener('visibilitychange',()=>{lastT=performance.now();});
 </script>
-<script src="music.js?v=6"></script>
+<script src="music.js?v=7"></script>
+<script>if(new URLSearchParams(location.search).has('embedded')){var bk=document.querySelector('a[href="index.html"]');if(bk)bk.style.display='none';}</script>
 </body>
 </html>
