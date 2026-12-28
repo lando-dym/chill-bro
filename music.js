@@ -3,20 +3,29 @@
   "use strict";
   const btn = document.createElement('button');
   btn.id = 'musicBtn';
-  btn.textContent = '♪ Music OFF';
+  btn.textContent = '♪ ' + track.title + ' OFF';
   btn.style.cssText = 'position:fixed;right:18px;top:64px;z-index:50;border:1px solid rgba(255,255,255,.9);cursor:pointer;padding:10px 15px;border-radius:999px;font-weight:800;color:#17456e;background:rgba(255,255,255,.85);box-shadow:0 8px 20px rgba(8,40,80,.12),inset 0 1px 0 #fff;font-family:inherit;font-size:14px';
   document.body.appendChild(btn);
 
   let ctx = null, master = null, timer = null, nextBar = 0, bar = 0, playing = false;
-  // Am7 - Fmaj7 - Cmaj7 - G6 (frequencies)
-  const CHORDS = [
-    [220.00, 261.63, 329.63, 392.00],
-    [174.61, 220.00, 261.63, 329.63],
-    [196.00, 261.63, 329.63, 493.88],
-    [196.00, 246.94, 293.66, 329.63]
+  // Same songs/settings as the homepage player
+  const TRACKS = [
+    { title:'Chill Bro Theme', artist:'Lando', icon:'🫧', grad:'linear-gradient(135deg,#54b8ff,#8b5cf6)', bar:3.2, dur:64,
+      chords:[[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,261.63,329.63,493.88],[196,246.94,293.66,329.63]],
+      bass:[110,87.31,130.81,98], mel:[440,523.25,587.33,659.25,783.99], wave:'triangle', kicks:[0,.5], hats:8, melP:.85 },
+    { title:'Sunset Drive', artist:'Lando', icon:'🌇', grad:'linear-gradient(135deg,#ffb35c,#ff6fb3)', bar:2.8, dur:56,
+      chords:[[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,349.23],[196,246.94,293.66,392]],
+      bass:[130.81,110,87.31,98], mel:[523.25,587.33,659.25,783.99,880], wave:'sawtooth', kicks:[0,.25,.5,.75], hats:16, melP:.95 },
+    { title:'Midnight Garden', artist:'Lando', icon:'🌙', grad:'linear-gradient(135deg,#2c2a55,#3ecf6e)', bar:3.8, dur:76,
+      chords:[[196,246.94,293.66,370],[164.81,196,246.94,293.66],[146.83,220,261.63,329.63],[164.81,207.65,246.94,329.63]],
+      bass:[98,82.41,73.42,82.41], mel:[392,440,493.88,587.33,659.25], wave:'sine', kicks:[0], hats:4, melP:.55 },
+    { title:'Bubble Sky', artist:'Lando', icon:'☁️', grad:'linear-gradient(135deg,#7fd4ff,#b5f0c0)', bar:2.5, dur:50,
+      chords:[[293.66,369.99,440,554.37],[246.94,293.66,369.99,440],[220,277.18,329.63,440],[246.94,311.13,369.99,493.88]],
+      bass:[146.83,123.47,110,123.47], mel:[587.33,659.25,739.99,880,987.77], wave:'square', kicks:[0,.375,.5,.875], hats:12, melP:1 }
   ];
-  const BASS = [110.00, 87.31, 130.81, 98.00];
-  const BAR = 3.2; // seconds per chord, slow and chill
+  const track = TRACKS[Math.min(3,Math.max(0,+localStorage.getItem('chillBroTrack')||0))];
+  const CHORDS = track.chords, BASS = track.bass, BAR = track.bar;
+  btn.textContent = '♪ ' + track.title + ' OFF';
 
   function note(freq, t, dur, vol, type) {
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -48,13 +57,14 @@
   }
   function scheduleBar(t, idx) {
     const chord = CHORDS[idx % 4];
-    chord.forEach((f, i) => note(f, t + i * 0.06, BAR, 0.085, 'triangle'));
+    const wv = track.wave==='sawtooth'||track.wave==='square' ? 0.028 : 0.085;
+    chord.forEach((f, i) => note(f, t + i * 0.06, BAR, wv, track.wave));
     note(BASS[idx % 4], t, BAR * 0.9, 0.14, 'sine');
     // gentle melody sparkle, pentatonic-ish
-    const mel = [440, 523.25, 587.33, 659.25, 783.99];
-    if (Math.random() < 0.85) note(mel[(Math.random() * mel.length) | 0], t + BAR * (0.25 + Math.random() * 0.5), 1.4, 0.06, 'sine');
-    kick(t); kick(t + BAR / 2);
-    for (let i = 0; i < 8; i++) hat(t + i * BAR / 8, i % 2 ? 0.022 : 0.038);
+    const mel = track.mel;
+    if (Math.random() < track.melP) note(mel[(Math.random() * mel.length) | 0], t + BAR * (0.2 + Math.random() * 0.55), 1.4, 0.06, 'sine');
+    track.kicks.forEach(p2 => kick(t + p2 * BAR));
+    for (let i = 0; i < track.hats; i++) hat(t + i * BAR / track.hats, i % 2 ? 0.022 : 0.038);
   }
   function scheduler() {
     while (nextBar < ctx.currentTime + 0.6) {
@@ -67,7 +77,7 @@
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass'; lp.frequency.value = 3200;
-      master = ctx.createGain(); master.gain.value = 2.6;
+      master = ctx.createGain(); master.gain.value = (localStorage.getItem('chillBroVol')||80) / 100 * 2.6;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -18; comp.ratio.value = 6;
       master.connect(lp).connect(comp).connect(ctx.destination);
@@ -76,24 +86,24 @@
     playing = true; bar = 0; nextBar = ctx.currentTime + 0.1;
     scheduler();
     timer = setInterval(scheduler, 400);
-    btn.textContent = '♪ Music ON';
+    btn.textContent = '♪ ' + track.title + ' ON';
     btn.style.background = 'linear-gradient(180deg,#54b8ff,#1f8fe0)';
     btn.style.color = '#fff';
-    localStorage.setItem('chillBroMusic', '1');
+    localStorage.setItem('chillBroMusic', '1');localStorage.setItem('chillBroPlaying','1');
   }
   function stop() {
     playing = false;
     clearInterval(timer);
     if (ctx) ctx.suspend();
-    btn.textContent = '♪ Music OFF';
+    btn.textContent = '♪ ' + track.title + ' OFF';
     btn.style.background = 'rgba(255,255,255,.85)';
     btn.style.color = '#17456e';
-    localStorage.setItem('chillBroMusic', '0');
+    localStorage.setItem('chillBroMusic', '0');localStorage.setItem('chillBroPlaying','0');
   }
   btn.addEventListener('click', () => playing ? stop() : start());
   // If user had music on last visit, start on first interaction (browser autoplay rule)
   if (localStorage.getItem('chillBroMusic') === '1') {
-    btn.textContent = '♪ Music ON';
+    btn.textContent = '♪ ' + track.title + ' ON';
     const once = () => { if (!playing) start(); document.removeEventListener('pointerdown', once); };
     document.addEventListener('pointerdown', once);
   }
