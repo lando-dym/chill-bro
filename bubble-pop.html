@@ -247,7 +247,7 @@ canvas.addEventListener('pointerdown',e=>{
 });
 $('startBtn').onclick=start;
 $('againBtn').onclick=start;
-$('menuBtn').onclick=()=>{$('over').classList.add('hidden');$('menu').classList.remove('hidden');};
+$('menuBtn').onclick=()=>{bubbles=[];parts=[];floats=[];ctx.clearRect(0,0,W,H);$('over').classList.add('hidden');$('menu').classList.remove('hidden');};
 $('pauseBtn').onclick=()=>{
   paused=!paused;lastT=performance.now();
   $('pauseBtn').textContent=paused?'Resume':'Pause';
