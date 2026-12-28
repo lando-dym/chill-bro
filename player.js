@@ -121,7 +121,7 @@
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
-      master = ctx.createGain(); master.gain.value = $('cbVol').value / 100 * 1.6;
+      master = ctx.createGain(); master.gain.value = $('cbVol').value / 100 * 2.6;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -18; comp.ratio.value = 6;
       master.connect(lp).connect(comp).connect(ctx.destination);
@@ -149,7 +149,7 @@
   $('cbNext').onclick = () => select(idx + 1);
   $('cbPrev').onclick = () => select(idx - 1);
   $('cbLoop').onclick = () => { loopOne = !loopOne; render(); };
-  $('cbVol').oninput = e => { if (master) master.gain.value = e.target.value / 100 * 1.6; };
+  $('cbVol').oninput = e => { if (master) master.gain.value = e.target.value / 100 * 2.6; };
   $('cbSeek').onclick = e => {
     const r = e.currentTarget.getBoundingClientRect();
     elapsed = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * TRACKS[idx].dur;
