@@ -156,6 +156,20 @@
     elapsed = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * TRACKS[idx].dur;
     render();
   };
+
+  // Open games inside the homepage so the music keeps playing (no page change)
+  document.querySelectorAll('a[href$=".html"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:55;background:#0b1c33';
+      ov.innerHTML = '<button id="cbCloseGame" style="position:fixed;left:16px;top:16px;z-index:56;border:1px solid rgba(255,255,255,.9);cursor:pointer;padding:10px 16px;border-radius:999px;font-weight:800;color:#17456e;background:rgba(255,255,255,.92);box-shadow:0 8px 20px rgba(8,40,80,.18);font-family:inherit">← Chill Bro</button>'
+        + '<iframe src="' + a.getAttribute('href') + '?embedded=1" style="width:100%;height:100%;border:none;display:block"></iframe>';
+      document.body.appendChild(ov);
+      document.getElementById('cbPlayer').style.zIndex = '57';
+      ov.querySelector('#cbCloseGame').onclick = () => ov.remove();
+    });
+  });
   $('cbVol').value = localStorage.getItem('chillBroVol') || 80;
   render();
 })();
