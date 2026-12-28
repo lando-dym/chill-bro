@@ -34,7 +34,7 @@
       </div>
       <button id="cbLoop" title="Loop song" style="border:none;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;width:38px;height:38px;border-radius:50%;font-size:17px">🔁</button>
     </div>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px;color:#c7d6ea">
+    <div id="cbSeekRow" style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px;color:#c7d6ea">
       <span id="cbCur">0:00</span>
       <div id="cbSeek" style="flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.25);cursor:pointer;position:relative">
         <div id="cbFill" style="height:100%;width:0%;border-radius:99px;background:#ff7ab8"></div>
@@ -46,7 +46,7 @@
       <button id="cbPlay" style="border:none;cursor:pointer;width:58px;height:58px;border-radius:50%;background:#fff;color:#16233a;font-size:24px;box-shadow:0 10px 24px rgba(0,0,0,.3)">▶</button>
       <button id="cbNext" style="border:none;background:none;color:#fff;font-size:26px;cursor:pointer">⏭</button>
     </div>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+    <div id="cbVolRow" style="display:flex;align-items:center;gap:10px;margin-top:6px">
       <span style="font-size:14px">🔈</span>
       <input id="cbVol" type="range" min="0" max="100" value="80" style="flex:1;accent-color:#ff7ab8">
       <span style="font-size:14px">🔊</span>
@@ -166,8 +166,14 @@
       ov.innerHTML = '<button id="cbCloseGame" style="position:fixed;left:16px;top:16px;z-index:56;border:1px solid rgba(255,255,255,.9);cursor:pointer;padding:10px 16px;border-radius:999px;font-weight:800;color:#17456e;background:rgba(255,255,255,.92);box-shadow:0 8px 20px rgba(8,40,80,.18);font-family:inherit">← Chill Bro</button>'
         + '<iframe src="' + a.getAttribute('href') + '?embedded=1" style="width:100%;height:100%;border:none;display:block"></iframe>';
       document.body.appendChild(ov);
-      const pl=document.getElementById('cbPlayer');pl.style.zIndex='57';pl.style.transform='translateX(-50%) scale(.68)';pl.style.transformOrigin='bottom center';pl.style.bottom='6px';
-      ov.querySelector('#cbCloseGame').onclick = () => { ov.remove(); pl.style.transform='translateX(-50%)'; pl.style.bottom='16px'; };
+      const pl=document.getElementById('cbPlayer');pl.style.zIndex='57';
+      // slim mini-player while in game: title + controls only
+      pl.style.width='min(92vw,340px)';pl.style.padding='8px 14px 4px';pl.style.bottom='10px';
+      ['cbArt','cbSeekRow','cbVolRow','cbLoop'].forEach(id=>document.getElementById(id).style.display='none');
+      ov.querySelector('#cbCloseGame').onclick = () => { ov.remove();
+        pl.style.width='min(94vw,520px)';pl.style.padding='16px 18px 14px';pl.style.bottom='16px';
+        ['cbArt','cbSeekRow','cbVolRow','cbLoop'].forEach(id=>document.getElementById(id).style.display='');
+        document.getElementById('cbArt').style.display='flex'; };
     });
   });
   $('cbVol').value = localStorage.getItem('chillBroVol') || 80;
