@@ -4,16 +4,16 @@
   const TRACKS = [
     { title:'Chill Bro Theme', artist:'Lando', icon:'🫧', grad:'linear-gradient(135deg,#54b8ff,#8b5cf6)', bar:3.2, dur:64,
       chords:[[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,261.63,329.63,493.88],[196,246.94,293.66,329.63]],
-      bass:[110,87.31,130.81,98], mel:[440,523.25,587.33,659.25,783.99] },
+      bass:[110,87.31,130.81,98], mel:[440,523.25,587.33,659.25,783.99], wave:'triangle', kicks:[0,.5], hats:8, melP:.85 },
     { title:'Sunset Drive', artist:'Lando', icon:'🌇', grad:'linear-gradient(135deg,#ffb35c,#ff6fb3)', bar:2.8, dur:56,
       chords:[[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,349.23],[196,246.94,293.66,392]],
-      bass:[130.81,110,87.31,98], mel:[523.25,587.33,659.25,783.99,880] },
+      bass:[130.81,110,87.31,98], mel:[523.25,587.33,659.25,783.99,880], wave:'sawtooth', kicks:[0,.25,.5,.75], hats:16, melP:.95 },
     { title:'Midnight Garden', artist:'Lando', icon:'🌙', grad:'linear-gradient(135deg,#2c2a55,#3ecf6e)', bar:3.8, dur:76,
       chords:[[196,246.94,293.66,370],[164.81,196,246.94,293.66],[146.83,220,261.63,329.63],[164.81,207.65,246.94,329.63]],
-      bass:[98,82.41,73.42,82.41], mel:[392,440,493.88,587.33,659.25] },
+      bass:[98,82.41,73.42,82.41], mel:[392,440,493.88,587.33,659.25], wave:'sine', kicks:[0], hats:4, melP:.55 },
     { title:'Bubble Sky', artist:'Lando', icon:'☁️', grad:'linear-gradient(135deg,#7fd4ff,#b5f0c0)', bar:2.5, dur:50,
       chords:[[293.66,369.99,440,554.37],[246.94,293.66,369.99,440],[220,277.18,329.63,440],[246.94,311.13,369.99,493.88]],
-      bass:[146.83,123.47,110,123.47], mel:[587.33,659.25,739.99,880,987.77] }
+      bass:[146.83,123.47,110,123.47], mel:[587.33,659.25,739.99,880,987.77], wave:'square', kicks:[0,.375,.5,.875], hats:12, melP:1 }
   ];
   let idx = 0, playing = false, elapsed = 0, lastTick = 0;
   let ctx = null, master = null, timer = null, nextBar = 0, bar = 0;
@@ -81,7 +81,7 @@
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(120, t);
     o.frequency.exponentialRampToValueAtTime(45, t + 0.18);
-    g.gain.setValueAtTime(0.15, t);
+    g.gain.setValueAtTime(0.32, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
     o.connect(g).connect(master); o.start(t); o.stop(t + 0.25);
   }
@@ -95,11 +95,13 @@
   }
   function scheduleBar(t, i) {
     const tr = TRACKS[idx], chord = tr.chords[i % 4];
-    chord.forEach((f, j) => note(f, t + j * 0.06, tr.bar, 0.042, 'triangle'));
-    note(tr.bass[i % 4], t, tr.bar * 0.9, 0.065, 'sine');
-    if (Math.random() < 0.85) note(tr.mel[(Math.random()*tr.mel.length)|0], t + tr.bar*(0.25+Math.random()*0.5), 1.4, 0.026, 'sine');
-    kick(t); kick(t + tr.bar/2);
-    for (let k = 0; k < 8; k++) hat(t + k * tr.bar/8, k % 2 ? 0.011 : 0.019);
+    const wv = tr.wave==='sawtooth'||tr.wave==='square' ? 0.028 : 0.085;
+    chord.forEach((f, j) => note(f, t + j * 0.06, tr.bar, wv, tr.wave));
+    note(tr.bass[i % 4], t, tr.bar * 0.9, 0.14, 'sine');
+    if (Math.random() < tr.melP) note(tr.mel[(Math.random()*tr.mel.length)|0], t + tr.bar*(0.2+Math.random()*0.55), 1.4, 0.06, 'sine');
+    if (tr.melP >= 1) note(tr.mel[(Math.random()*tr.mel.length)|0], t + tr.bar*0.65, 1.0, 0.045, 'sine');
+    tr.kicks.forEach(p => kick(t + p * tr.bar));
+    for (let k = 0; k < tr.hats; k++) hat(t + k * tr.bar/tr.hats, k % 2 ? 0.022 : 0.038);
   }
   function scheduler() {
     const tr = TRACKS[idx];
@@ -119,8 +121,10 @@
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
-      master = ctx.createGain(); master.gain.value = $('cbVol').value / 100 * 0.9;
-      master.connect(lp).connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = $('cbVol').value / 100 * 1.6;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 6;
+      master.connect(lp).connect(comp).connect(ctx.destination);
     }
   }
   function play() {
@@ -145,7 +149,7 @@
   $('cbNext').onclick = () => select(idx + 1);
   $('cbPrev').onclick = () => select(idx - 1);
   $('cbLoop').onclick = () => { loopOne = !loopOne; render(); };
-  $('cbVol').oninput = e => { if (master) master.gain.value = e.target.value / 100 * 0.9; };
+  $('cbVol').oninput = e => { if (master) master.gain.value = e.target.value / 100 * 1.6; };
   $('cbSeek').onclick = e => {
     const r = e.currentTarget.getBoundingClientRect();
     elapsed = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * TRACKS[idx].dur;
