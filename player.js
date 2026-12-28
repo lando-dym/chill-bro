@@ -166,8 +166,8 @@
       ov.innerHTML = '<button id="cbCloseGame" style="position:fixed;left:16px;top:16px;z-index:56;border:1px solid rgba(255,255,255,.9);cursor:pointer;padding:10px 16px;border-radius:999px;font-weight:800;color:#17456e;background:rgba(255,255,255,.92);box-shadow:0 8px 20px rgba(8,40,80,.18);font-family:inherit">← Chill Bro</button>'
         + '<iframe src="' + a.getAttribute('href') + '?embedded=1" style="width:100%;height:100%;border:none;display:block"></iframe>';
       document.body.appendChild(ov);
-      document.getElementById('cbPlayer').style.zIndex = '57';
-      ov.querySelector('#cbCloseGame').onclick = () => ov.remove();
+      const pl=document.getElementById('cbPlayer');pl.style.zIndex='57';pl.style.transform='translateX(-50%) scale(.68)';pl.style.transformOrigin='bottom center';pl.style.bottom='6px';
+      ov.querySelector('#cbCloseGame').onclick = () => { ov.remove(); pl.style.transform='translateX(-50%)'; pl.style.bottom='16px'; };
     });
   });
   $('cbVol').value = localStorage.getItem('chillBroVol') || 80;
