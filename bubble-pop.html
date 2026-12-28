@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Bubble Pop — Chill Bro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#14304d;overflow:hidden;height:100dvh;
+ background:linear-gradient(180deg,#7fd4ff 0%,#aee7ff 34%,#d8f6ff 58%,#b9f2c0 82%,#8fe39a 100%)}
+#game{position:fixed;inset:0;touch-action:none;cursor:pointer}
+.cloud{position:fixed;border-radius:999px;background:rgba(255,255,255,.85);pointer-events:none;z-index:0}
+.hill{position:fixed;left:-10%;right:-10%;bottom:-18vh;height:38vh;border-radius:50% 50% 0 0;pointer-events:none;z-index:0;
+ background:linear-gradient(180deg,#9be89b,#63c96f)}
+.hill.back{bottom:-24vh;background:linear-gradient(180deg,#b8f0b0,#82d98a);opacity:.8}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;pointer-events:none}
+.brand{font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 10px rgba(20,80,140,.35)}
+.brand span{color:#ffe27a}
+a.back{pointer-events:auto;text-decoration:none;font-weight:700;font-size:14px;color:#17456e;padding:9px 14px;border-radius:999px;
+ background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(8,40,80,.12),inset 0 1px 0 #fff}
+.hud{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:10px;pointer-events:none}
+.stat{min-width:96px;text-align:center;padding:9px 14px;border-radius:16px;background:rgba(255,255,255,.78);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 22px rgba(8,40,80,.10),inset 0 1px 0 #fff}
+.stat small{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;color:#5b7d9c}
+.stat b{font-size:22px;line-height:1.15}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(92vw,430px);text-align:center;
+ padding:28px 24px;border-radius:26px;background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.95);
+ box-shadow:0 22px 50px rgba(8,40,80,.18),inset 0 1px 0 #fff}
+.panel h1{font-size:42px;letter-spacing:-1px}
+.panel h1 span{color:#1f8fe0}
+.panel p{margin:10px 0 18px;color:#4a6a88;line-height:1.5;font-size:15px}
+.times{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+.times button{border:1px solid rgba(31,143,224,.35);background:rgba(255,255,255,.9);color:#17456e;font-weight:800;
+ padding:10px 14px;border-radius:999px;cursor:pointer;font-size:14px}
+.times button.sel{background:linear-gradient(180deg,#54b8ff,#1f8fe0);color:#fff;border-color:rgba(255,255,255,.8)}
+.big{border:none;cursor:pointer;color:#fff;font-weight:900;font-size:18px;padding:15px 34px;border-radius:999px;
+ background:linear-gradient(180deg,#ffb35c,#ff7a59);box-shadow:0 12px 26px rgba(255,122,89,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+.big:active{transform:scale(.97)}
+.legend{margin-top:16px;font-size:13px;color:#5b7d9c;line-height:1.7}
+.hidden{display:none!important}
+#pauseBtn{position:fixed;right:18px;bottom:18px;z-index:6;border:1px solid rgba(255,255,255,.9);cursor:pointer;
+ padding:11px 16px;border-radius:999px;font-weight:800;color:#17456e;background:rgba(255,255,255,.82);
+ box-shadow:0 8px 20px rgba(8,40,80,.12),inset 0 1px 0 #fff}
+</style>
+</head>
+<body>
+<div class="cloud" style="width:220px;height:54px;top:12%;left:6%"></div>
+<div class="cloud" style="width:300px;height:64px;top:20%;right:4%"></div>
+<div class="cloud" style="width:170px;height:44px;top:34%;left:16%"></div>
+<div class="hill back"></div><div class="hill"></div>
+<canvas id="game"></canvas>
+<header><div class="brand">Lando<span>.</span></div><a class="back" href="index.html">← Chill Bro</a></header>
+<div class="hud">
+  <div class="stat"><small>SCORE</small><b id="score">0</b></div>
+  <div class="stat"><small>TIME</small><b id="time">30</b></div>
+  <div class="stat"><small>COMBO</small><b id="combo">×1</b></div>
+</div>
+<div class="panel" id="menu">
+  <h1>Bubble <span>Pop</span></h1>
+  <p>Pop the bubbles as they float up. Smaller bubbles are rarer — and worth way more.</p>
+  <div class="times" id="times"></div>
+  <button class="big" id="startBtn">Start popping</button>
+  <div class="legend">🫧 big = 10 pts &nbsp;·&nbsp; medium = 25 &nbsp;·&nbsp; small = 50 &nbsp;·&nbsp; tiny gold = 100<br>
+  Chain pops quickly to raise your combo. Best score: <b id="best">0</b></div>
+</div>
+<div class="panel hidden" id="over">
+  <h1>Time's <span>up!</span></h1>
+  <p id="result"></p>
+  <button class="big" id="againBtn">Play again</button>
+  <div class="legend">Best score: <b id="best2">0</b></div>
+</div>
+<button id="pauseBtn" class="hidden">Pause</button>
+<script>
+"use strict";
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:true});
+const DPR=Math.min(window.devicePixelRatio||1,1.5);
+let W=0,H=0;
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize);resize();
+
+// Pre-rendered bubble sprites (no per-frame gradients/shadows = no lag)
+const COLORS=[['#7fd4ff','#2f9be8'],['#ffb3d9','#ff6fb3'],['#ffe27a','#ffb02e'],['#b5f0c0','#3ecf6e'],['#d3b8ff','#8b5cf6']];
+function sprite(c1,c2,gold){
+  const s=160,c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');
+  const g=x.createRadialGradient(s*.36,s*.32,s*.08,s/2,s/2,s/2);
+  g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.35,c1+'cc');g.addColorStop(1,c2+'55');
+  x.fillStyle=g;x.beginPath();x.arc(s/2,s/2,s/2-3,0,7);x.fill();
+  x.strokeStyle=gold?'rgba(255,190,40,.95)':'rgba(255,255,255,.9)';x.lineWidth=gold?5:3;
+  x.beginPath();x.arc(s/2,s/2,s/2-4,0,7);x.stroke();
+  x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.ellipse(s*.35,s*.3,s*.13,s*.08,-.6,0,7);x.fill();
+  return c;
+}
+const SPRITES=COLORS.map(c=>sprite(c[0],c[1],false));
+const GOLD=sprite('#fff3b0','#ffb02e',true);
+
+const SIZES=[ // r range, points, weight (rarity), speed bonus
+ {r:[46,62],pts:10,w:46,sp:0},
+ {r:[32,44],pts:25,w:32,sp:14},
+ {r:[20,30],pts:50,w:16,sp:30},
+ {r:[12,18],pts:100,w:6,sp:52,gold:true}
+];
+const totalW=SIZES.reduce((a,s)=>a+s.w,0);
+function pickSize(){let n=Math.random()*totalW;for(const s of SIZES){if((n-=s.w)<=0)return s;}return SIZES[0];}
+
+let bubbles=[],parts=[],floats=[];
+let playing=false,paused=false,score=0,combo=1,lastPop=0,timeLeft=30,duration=30,spawnAcc=0,lastT=0,popped=0;
+const $=id=>document.getElementById(id);
+const bestKey='chillBroBubbleBest';
+let best=+localStorage.getItem(bestKey)||0;
+$('best').textContent=best;
+
+const TIMES=[20,30,60,120,180,300];
+const label=s=>s<60?s+'s':(s/60)+' min';
+TIMES.forEach(s=>{
+  const b=document.createElement('button');b.textContent=label(s);
+  if(s===30)b.classList.add('sel');
+  b.onclick=()=>{duration=s;document.querySelectorAll('#times button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');$('time').textContent=s;};
+  $('times').appendChild(b);
+});
+
+function spawn(){
+  const s=pickSize(),r=s.r[0]+Math.random()*(s.r[1]-s.r[0]);
+  bubbles.push({x:r+Math.random()*(W-2*r),y:H+r+10,r,pts:s.pts,gold:!!s.gold,
+    vy:-(55+Math.random()*45+s.sp),ph:Math.random()*6.28,amp:14+Math.random()*22,
+    img:s.gold?GOLD:SPRITES[(Math.random()*SPRITES.length)|0],born:performance.now()});
+}
+function burst(x,y,gold){
+  const n=gold?16:10;
+  for(let i=0;i<n;i++){const a=Math.random()*6.28,v=60+Math.random()*160;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:.45,r:2+Math.random()*3.5,gold});}
+  if(parts.length>260)parts.splice(0,parts.length-260);
+}
+function start(){
+  bubbles=[];parts=[];floats=[];score=0;combo=1;popped=0;timeLeft=duration;spawnAcc=0;
+  playing=true;paused=false;lastT=performance.now();
+  $('menu').classList.add('hidden');$('over').classList.add('hidden');
+  $('pauseBtn').classList.remove('hidden');$('pauseBtn').textContent='Pause';
+  updateHud();requestAnimationFrame(loop);
+}
+function end(){
+  playing=false;$('pauseBtn').classList.add('hidden');
+  if(score>best){best=score;localStorage.setItem(bestKey,best);}
+  $('result').innerHTML='You popped <b>'+popped+'</b> bubbles and scored <b>'+score+'</b> points.';
+  $('best').textContent=best;$('best2').textContent=best;
+  $('over').classList.remove('hidden');
+}
+function updateHud(){$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);$('combo').textContent='×'+combo;}
+
+function loop(t){
+  if(!playing)return;
+  const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
+  if(!paused){
+    timeLeft-=dt;
+    if(timeLeft<=0){timeLeft=0;updateHud();end();return;}
+    spawnAcc+=dt;
+    const rate=.42; // ~2.4 bubbles/sec
+    while(spawnAcc>rate){spawnAcc-=rate;if(bubbles.length<42)spawn();}
+    if(t-lastPop>1600&&combo!==1){combo=1;}
+    for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.y+=b.vy*dt;b.ph+=dt*1.6;
+      if(b.y<-b.r-16)bubbles.splice(i,1);}
+    for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;
+      if(p.life<=0)parts.splice(i,1);}
+    for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.life-=dt;f.y-=46*dt;
+      if(f.life<=0)floats.splice(i,1);}
+    updateHud();
+  }
+  ctx.clearRect(0,0,W,H);
+  for(const b of bubbles){
+    const x=b.x+Math.sin(b.ph)*b.amp*.35,d=b.r*2;
+    ctx.drawImage(b.img,x-b.r,b.y-b.r,d,d);
+  }
+  for(const p of parts){
+    ctx.globalAlpha=Math.max(0,p.life/.45);
+    ctx.fillStyle=p.gold?'#ffb02e':'#ffffff';
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.font='800 20px -apple-system,Arial';ctx.textAlign='center';
+  for(const f of floats){
+    ctx.globalAlpha=Math.min(1,f.life/.7);
+    ctx.fillStyle=f.gold?'#e8890c':'#17456e';
+    ctx.fillText(f.txt,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
+  requestAnimationFrame(loop);
+}
+
+// Instant input: pointerdown, topmost bubble first
+canvas.addEventListener('pointerdown',e=>{
+  if(!playing||paused)return;
+  const x=e.clientX,y=e.clientY,now=performance.now();
+  for(let i=bubbles.length-1;i>=0;i--){
+    const b=bubbles[i],bx=b.x+Math.sin(b.ph)*b.amp*.35;
+    const dx=x-bx,dy=y-b.y,hit=b.r+8; // generous hitbox = feels responsive
+    if(dx*dx+dy*dy<=hit*hit){
+      bubbles.splice(i,1);popped++;
+      combo=now-lastPop<1600?Math.min(8,combo+1):1;lastPop=now;
+      const gain=b.pts*combo;score+=gain;
+      burst(bx,b.y,b.gold);
+      floats.push({x:bx,y:b.y-b.r,txt:'+'+gain,life:.7,gold:b.gold});
+      updateHud();
+      return;
+    }
+  }
+});
+$('startBtn').onclick=start;
+$('againBtn').onclick=start;
+$('pauseBtn').onclick=()=>{
+  paused=!paused;lastT=performance.now();
+  $('pauseBtn').textContent=paused?'Resume':'Pause';
+};
+document.addEventListener('visibilitychange',()=>{lastT=performance.now();});
+</script>
+</body>
+</html>
