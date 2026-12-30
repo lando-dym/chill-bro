@@ -105,7 +105,7 @@ let best=+localStorage.getItem('neonBreakerBest')||0;
 $('best').textContent=best;$('best2').textContent=best;
 
 const paddle={x:0,y:0,w:120,h:14,baseW:120,wideUntil:0,laserUntil:0};
-let balls=[],bricks=[],parts=[],drops=[],lasers=[];
+let balls=[],bricks=[],parts=[],drops=[],lasers=[],pendingLevel=false,levelTime=0;
 const keys={};
 
 function layout(){
@@ -129,7 +129,7 @@ function resetBall(){
   launched=false;
 }
 function start(){
-  score=0;level=1;lives=3;combo=1;parts=[];drops=[];lasers=[];
+  score=0;level=1;lives=3;combo=1;parts=[];drops=[];lasers=[];pendingLevel=false;levelTime=0;
   paddle.w=paddle.baseW;paddle.wideUntil=0;paddle.laserUntil=0;
   buildLevel();resetBall();
   playing=true;paused=false;lastT=performance.now();
@@ -179,8 +179,7 @@ function hitBrick(br){
   if(br.hp<=0){
     score+=10*combo;burst(br.x+br.w/2,br.y+br.h/2,br.color,16);maybeDrop(br.x+br.w/2,br.y+br.h/2);
     bricks.splice(bricks.indexOf(br),1);
-    if(bricks.length===0){level++;score+=250;buildLevel();resetBall();
-      paddle.w=paddle.baseW;updateHud();}
+    if(bricks.length===0&&!pendingLevel){pendingLevel=true;level++;score+=250;updateHud();}
   }else{score+=5;burst(br.x+br.w/2,br.y+br.h/2,br.color,6);}
   updateHud();
 }
@@ -203,12 +202,20 @@ function shoot(){
 
 function step(dt){
   const now=performance.now();
+  if(pendingLevel){pendingLevel=false;levelTime=0;buildLevel();resetBall();paddle.w=paddle.baseW;lasers=[];drops=[];updateHud();return;}
+  levelTime+=dt;
   if(keys.ArrowLeft)paddle.x-=720*dt;
   if(keys.ArrowRight)paddle.x+=720*dt;
   paddle.x=Math.min(Math.max(paddle.x,paddle.w/2),W-paddle.w/2);
   if(paddle.wideUntil&&now>paddle.wideUntil){paddle.w=paddle.baseW;paddle.wideUntil=0;}
   if(now-lastHit>1400)combo=1;
 
+  const timeMult=1+Math.min(.6,levelTime*0.008);
+  if(launched)for(const b of balls){
+    if(!b.baseSp)b.baseSp=430+level*28;
+    const target=b.baseSp*(b.fast?1.45:1)*timeMult,cur=Math.hypot(b.vx,b.vy);
+    if(cur>0){b.vx*=target/cur;b.vy*=target/cur;}
+  }
   if(!launched){balls.forEach(b=>{b.x=paddle.x;b.y=paddle.y-14;});}
   else{
     for(let i=balls.length-1;i>=0;i--){
