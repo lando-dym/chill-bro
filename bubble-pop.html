@@ -80,7 +80,7 @@ body[data-diff="immortal"] .cloud{background:rgba(160,140,190,.35)}
   <div class="times" id="times"></div>
   <button class="ghost" id="swipeBtn" style="margin:0 0 14px">Swipe mode: OFF</button><br>
   <button class="big" id="startBtn">Start popping</button>
-  <div class="legend">🫧 big = 10 pts &nbsp;·&nbsp; medium = 25 &nbsp;·&nbsp; small = 50 &nbsp;·&nbsp; tiny gold = 100<br>
+  <div class="legend">🫧 big = 10 pts &nbsp;·&nbsp; medium = 25 &nbsp;·&nbsp; small = 50 &nbsp;·&nbsp; tiny gold = 100 &nbsp;·&nbsp; 🌆 neon (1/1000) = doubles your score<br>
   Extreme &amp; Immortal: every 5 bubbles past the line costs 1 heart. Best score: <b id="best">0</b></div>
 </div>
 <div class="panel hidden" id="over">
@@ -114,6 +114,16 @@ function sprite(c1,c2,gold){
 }
 const SPRITES=COLORS.map(c=>sprite(c[0],c[1],false));
 const GOLD=sprite('#fff3b0','#ffb02e',true);
+const NEON=(()=>{const s=160,c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');
+  const g=x.createRadialGradient(s*.36,s*.32,s*.08,s/2,s/2,s/2);
+  g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.3,'rgba(0,240,255,.75)');g.addColorStop(.7,'rgba(255,0,200,.65)');g.addColorStop(1,'rgba(120,0,255,.45)');
+  x.fillStyle=g;x.beginPath();x.arc(s/2,s/2,s/2-6,0,7);x.fill();
+  x.shadowColor='#ff00c8';x.shadowBlur=16;x.strokeStyle='#00f0ff';x.lineWidth=5;
+  x.beginPath();x.arc(s/2,s/2,s/2-8,0,7);x.stroke();
+  x.shadowColor='#00f0ff';x.strokeStyle='#ff00c8';x.lineWidth=3;
+  x.beginPath();x.arc(s/2,s/2,s/2-15,0,7);x.stroke();x.shadowBlur=0;
+  x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.ellipse(s*.35,s*.3,s*.13,s*.08,-.6,0,7);x.fill();
+  return c;})();
 
 const SIZES=[ // r range, points, weight (rarity), speed bonus
  {r:[46,62],pts:10,w:46,sp:0},
@@ -158,10 +168,11 @@ Object.keys(DIFFS).forEach(k=>{
   $('diffs').appendChild(b);
 });
 function spawn(){
-  const s=pickSize(),r=s.r[0]+Math.random()*(s.r[1]-s.r[0]);
-  bubbles.push({x:r+Math.random()*(W-2*r),y:H+r+10,r,pts:s.pts,gold:!!s.gold,
-    vy:-(55+Math.random()*45+s.sp)*DIFFS[diff].speed*(swipe?1.18:1),ph:Math.random()*6.28,amp:14+Math.random()*22,
-    img:s.gold?GOLD:SPRITES[(Math.random()*SPRITES.length)|0],born:performance.now()});
+  const neon=Math.random()<0.001; // 1 in 1000
+  const s=pickSize(),r=neon?26:s.r[0]+Math.random()*(s.r[1]-s.r[0]);
+  bubbles.push({x:r+Math.random()*(W-2*r),y:H+r+10,r,pts:s.pts,gold:!!s.gold,neon,
+    vy:-(55+Math.random()*45+s.sp)*DIFFS[diff].speed*1.7*(swipe?1.18:1),ph:Math.random()*6.28,amp:14+Math.random()*22,
+    img:neon?NEON:(s.gold?GOLD:SPRITES[(Math.random()*SPRITES.length)|0]),born:performance.now()});
 }
 function burst(x,y,gold){
   const n=gold?16:10;
@@ -238,9 +249,10 @@ function popAt(x,y){
     if(dx*dx+dy*dy<=hit*hit){
       bubbles.splice(i,1);popped++;
       combo=now-lastPop<1600?Math.min(8,combo+1):1;lastPop=now;
-      const gain=b.pts*combo;score+=gain;
-      burst(bx,b.y,b.gold);
-      floats.push({x:bx,y:b.y-b.r,txt:'+'+gain,life:.7,gold:b.gold});
+      if(b.neon){const before=score;score*=2;burst(bx,b.y,true);burst(bx,b.y,false);
+        floats.push({x:bx,y:b.y-b.r,txt:'NEON ×2  +'+before,life:1.2,gold:true});}
+      else{const gain=b.pts*combo;score+=gain;burst(bx,b.y,b.gold);
+        floats.push({x:bx,y:b.y-b.r,txt:'+'+gain,life:.7,gold:b.gold});}
       updateHud();
       return true;
     }
