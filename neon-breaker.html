@@ -52,11 +52,15 @@
   #pauseBtn{position:fixed;right:18px;bottom:18px;z-index:5;border:1px solid rgba(0,240,255,.6);cursor:pointer;
     padding:11px 18px;border-radius:999px;font-weight:800;color:#bffcff;background:rgba(10,10,40,.6);
     box-shadow:0 0 14px rgba(0,240,255,.3);font-family:inherit}
+  .scan{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.16;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.55) 0 1px,transparent 1px 3px)}
+  .vig{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(2,0,12,.55) 100%)}
   .hint{position:fixed;left:18px;bottom:18px;z-index:5;font-size:12.5px;color:#8fa8d8}
 </style>
 </head>
 <body>
-<div class="bg"></div><div class="floor"></div>
+<div class="bg"></div><div class="floor"></div><div class="scan"></div><div class="vig"></div>
 <canvas id="game"></canvas>
 <div class="brand">Lando.</div>
 <a class="back" href="index.html">← Chill Bro</a>
@@ -70,7 +74,7 @@
   <h1>Neon <span>Breaker</span></h1>
   <p>Smash the neon wall. Don't drop the ball.<br>Move with your mouse, finger, or ← → keys. Click / Space to launch.</p>
   <div class="legend">🧱 brick = 10 × combo &nbsp;·&nbsp; clear the wall = next level<br>
-  ✨ power-ups: <b style="color:#00f0ff">W</b> wide paddle · <b style="color:#ff3fd4">M</b> multi-ball · <b style="color:#ffe93f">L</b> laser (click to shoot)</div>
+  ✨ power-ups: <b style="color:#00f0ff">W</b> wide paddle · <b style="color:#ff3fd4">M</b> multi-ball · <b style="color:#ffe93f">L</b> laser (click to shoot)<br>⚡ every paddle catch alternates ball speed: Normal → Faster → Normal…</div>
   <button class="btn" id="startBtn">▶ Start breaking</button>
   <div class="legend">Best score: <b id="best">0</b></div>
 </div>
@@ -144,11 +148,19 @@ function updateHud(){
   $('score').textContent=score;$('level').textContent=level;
   $('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,3-lives));
 }
+function fixAngle(b){ // never let ball loop purely left-right
+  const sp=Math.hypot(b.vx,b.vy);if(!sp)return;
+  const minVy=sp*0.38;
+  if(Math.abs(b.vy)<minVy){
+    b.vy=(b.vy<0?-1:1)*minVy;
+    b.vx=(b.vx<0?-1:1)*Math.sqrt(Math.max(0,sp*sp-b.vy*b.vy));
+  }
+}
 function launch(){
   if(!playing||paused||launched)return;
   launched=true;
   const sp=430+level*28,a=(-90+(Math.random()*50-25))*Math.PI/180;
-  balls.forEach(b=>{b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;});
+  balls.forEach(b=>{b.baseSp=sp;b.fast=false;b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;});
 }
 function burst(x,y,color,n){
   for(let i=0;i<(n||14);i++){const a=Math.random()*6.28,v=70+Math.random()*230;
@@ -179,7 +191,7 @@ function applyDrop(kind){
   if(kind==='M'&&launched){
     const src=balls[0];
     for(const da of[-0.5,0.5]){const sp=Math.hypot(src.vx,src.vy),a=Math.atan2(src.vy,src.vx)+da;
-      balls.push({x:src.x,y:src.y,r:9,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,trail:[]});}
+      balls.push({x:src.x,y:src.y,r:9,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,trail:[],baseSp:src.baseSp,fast:src.fast});}
   }
   score+=25;updateHud();
 }
@@ -201,18 +213,20 @@ function step(dt){
   else{
     for(let i=balls.length-1;i>=0;i--){
       const b=balls[i];
-      b.trail.push({x:b.x,y:b.y});if(b.trail.length>12)b.trail.shift();
+      b.trail.push({x:b.x,y:b.y});if(b.trail.length>(b.fast?22:12))b.trail.shift();
       b.x+=b.vx*dt;b.y+=b.vy*dt;
       if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx);}
       if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx);}
-      if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy);}
+      if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy);fixAngle(b);}
       // paddle bounce: angle depends where it hits
       if(b.vy>0&&b.y+b.r>=paddle.y&&b.y-b.r<=paddle.y+paddle.h&&
          b.x>=paddle.x-paddle.w/2-b.r&&b.x<=paddle.x+paddle.w/2+b.r){
         const rel=Math.min(1,Math.max(-1,(b.x-paddle.x)/(paddle.w/2)));
-        const sp=Math.min(860,Math.hypot(b.vx,b.vy)*1.012),a=(-90+rel*62)*Math.PI/180;
+        b.fast=!b.fast; // N F N F N F... every catch, guaranteed
+        if(!b.baseSp)b.baseSp=430+level*28;
+        const sp=b.baseSp*(b.fast?1.45:1),a=(-90+rel*62)*Math.PI/180;
         b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;b.y=paddle.y-b.r-1;
-        burst(b.x,paddle.y,'#00f0ff',5);
+        burst(b.x,paddle.y,b.fast?'#ff3fd4':'#00f0ff',b.fast?10:5);
       }
       // bricks
       for(let j=bricks.length-1;j>=0;j--){
@@ -222,6 +236,7 @@ function step(dt){
           const overlapT=(b.y+b.r)-br.y,overlapB=(br.y+br.h)-(b.y-b.r);
           const min=Math.min(overlapL,overlapR,overlapT,overlapB);
           if(min===overlapT||min===overlapB)b.vy=-b.vy;else b.vx=-b.vx;
+          fixAngle(b);
           hitBrick(br);break;
         }
       }
@@ -261,13 +276,21 @@ function draw(){
   // bricks: neon outline + translucent fill (shadowBlur only here, small count)
   for(const br of bricks){
     ctx.save();
-    ctx.shadowColor=br.color;ctx.shadowBlur=14;
-    ctx.fillStyle=br.color+(br.hp>1?'55':'33');
-    ctx.strokeStyle=br.color;ctx.lineWidth=2;
-    ctx.beginPath();ctx.roundRect(br.x,br.y,br.w,br.h,7);ctx.fill();ctx.stroke();
+    ctx.shadowColor=br.color;ctx.shadowBlur=18;
+    ctx.fillStyle='rgba(8,4,28,.92)';
+    ctx.beginPath();ctx.roundRect(br.x,br.y,br.w,br.h,8);ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.fillStyle=br.color+(br.hp>1?'40':'26');
+    ctx.beginPath();ctx.roundRect(br.x,br.y,br.w,br.h,8);ctx.fill();
+    ctx.shadowColor=br.color;ctx.shadowBlur=12;
+    ctx.strokeStyle=br.color;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.roundRect(br.x+3,br.y+3,br.w-6,br.h-6,6);ctx.stroke();
+    ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.roundRect(br.x+3,br.y+3,br.w-6,br.h-6,6);ctx.stroke();
+    const rg=ctx.createLinearGradient(0,br.y,0,br.y+br.h);
+    rg.addColorStop(0,'rgba(255,255,255,.38)');rg.addColorStop(.45,'rgba(255,255,255,.05)');rg.addColorStop(1,'rgba(0,0,0,.22)');
+    ctx.fillStyle=rg;ctx.beginPath();ctx.roundRect(br.x+2,br.y+2,br.w-4,br.h-4,7);ctx.fill();
     ctx.restore();
-    ctx.fillStyle='rgba(255,255,255,.75)';
-    ctx.fillRect(br.x+5,br.y+3,br.w-10,2);
   }
   // drops
   ctx.textAlign='center';ctx.font='900 15px -apple-system,Arial';
@@ -298,7 +321,7 @@ function draw(){
     b.trail.forEach((t,i)=>{ctx.globalAlpha=i/b.trail.length*.35;ctx.fillStyle='#ff3fd4';
       ctx.beginPath();ctx.arc(t.x,t.y,b.r*(i/b.trail.length),0,7);ctx.fill();});
     ctx.globalAlpha=1;
-    ctx.save();ctx.shadowColor='#ff3fd4';ctx.shadowBlur=22;ctx.fillStyle='#ffffff';
+    ctx.save();ctx.shadowColor=b.fast?'#ff3fd4':'#00f0ff';ctx.shadowBlur=b.fast?34:20;ctx.fillStyle='#ffffff';
     ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.restore();
   }
   for(const p of parts){
