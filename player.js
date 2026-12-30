@@ -168,6 +168,8 @@
         + '<iframe src="' + a.getAttribute('href') + '?embedded=1" style="width:100%;height:100%;border:none;display:block"></iframe>';
       document.body.appendChild(ov);
       const pl=document.getElementById('cbPlayer');pl.style.zIndex='57';
+      if(a.getAttribute('href').includes('neon-breaker')){pl.style.display='none';
+        ov.querySelector('#cbCloseGame').onclick=()=>{ov.remove();pl.style.display='';};return;}
       const origStyle=pl.style.cssText, origTitle=$('cbTitle').style.cssText;
       const arrow=$('cbArrow'), controls=$('cbControls');
       let expanded=false;
