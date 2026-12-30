@@ -24,14 +24,15 @@
     border-radius:28px;padding:16px 18px 14px;color:#fff;
     background:linear-gradient(180deg,rgba(38,52,86,.88),rgba(20,26,48,.92));
     border:1px solid rgba(255,255,255,.35);box-shadow:0 22px 50px rgba(8,18,40,.35),inset 0 1px 0 rgba(255,255,255,.35);
-    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif">
-    <div style="display:flex;gap:14px;align-items:center">
+    user-select:none;-webkit-user-select:none;transition:width .35s ease,padding .35s ease,border-radius .35s ease;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif">
+    <div id="cbHead" style="display:flex;gap:14px;align-items:center">
       <div id="cbArt" style="width:74px;height:74px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)"></div>
       <div style="min-width:0;flex:1">
-        <div style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:#9fd0ff">CHILL BRO RADIO</div>
+        <div id="cbLabel" style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:#9fd0ff">CHILL BRO RADIO</div>
         <div id="cbTitle" style="font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
         <div id="cbArtist" style="font-size:14px;color:#c7d6ea"></div>
       </div>
+      <button id="cbArrow" title="Expand player" style="display:none;border:none;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;width:26px;height:26px;border-radius:50%;font-size:15px;line-height:1;flex:none">⌄</button>
       <button id="cbLoop" title="Loop song" style="border:none;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;width:38px;height:38px;border-radius:50%;font-size:17px">🔁</button>
     </div>
     <div id="cbSeekRow" style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px;color:#c7d6ea">
@@ -41,7 +42,7 @@
       </div>
       <span id="cbDur">0:00</span>
     </div>
-    <div style="display:flex;justify-content:center;align-items:center;gap:26px;margin-top:8px">
+    <div id="cbControls" style="display:flex;justify-content:center;align-items:center;gap:26px;margin-top:8px;overflow:hidden;transition:height .35s ease,opacity .3s ease,margin .35s ease">
       <button id="cbPrev" style="border:none;background:none;color:#fff;font-size:26px;cursor:pointer">⏮</button>
       <button id="cbPlay" style="border:none;cursor:pointer;width:58px;height:58px;border-radius:50%;background:#fff;color:#16233a;font-size:24px;box-shadow:0 10px 24px rgba(0,0,0,.3)">▶</button>
       <button id="cbNext" style="border:none;background:none;color:#fff;font-size:26px;cursor:pointer">⏭</button>
@@ -167,12 +168,32 @@
         + '<iframe src="' + a.getAttribute('href') + '?embedded=1" style="width:100%;height:100%;border:none;display:block"></iframe>';
       document.body.appendChild(ov);
       const pl=document.getElementById('cbPlayer');pl.style.zIndex='57';
-      // slim mini-player while in game: title + controls only
-      pl.style.width='min(92vw,300px)';pl.style.padding='8px 14px 4px';pl.style.bottom='auto';pl.style.top='14px';pl.style.left='auto';pl.style.right='14px';pl.style.transform='none';
-      ['cbArt','cbSeekRow','cbVolRow','cbLoop'].forEach(id=>document.getElementById(id).style.display='none');
+      const origStyle=pl.style.cssText, origTitle=$('cbTitle').style.cssText;
+      const arrow=$('cbArrow'), controls=$('cbControls');
+      let expanded=false;
+      // small collapsed pill top-right; click arrow to expand (click only, no hover)
+      pl.style.width='190px';pl.style.padding='7px 12px';pl.style.bottom='auto';pl.style.top='14px';pl.style.left='auto';pl.style.right='14px';pl.style.transform='none';pl.style.borderRadius='999px';
+      ['cbArt','cbSeekRow','cbVolRow','cbLoop','cbLabel','cbArtist'].forEach(id=>document.getElementById(id).style.display='none');
+      $('cbTitle').style.fontSize='13px';
+      controls.style.height='0px';controls.style.opacity='0';controls.style.marginTop='0px';controls.style.pointerEvents='none';
+      arrow.style.display='block';arrow.textContent='⌄';
+      arrow.onclick=()=>{
+        expanded=!expanded;
+        arrow.textContent=expanded?'⌃':'⌄';
+        pl.style.width=expanded?'250px':'190px';
+        pl.style.borderRadius=expanded?'24px':'999px';
+        pl.style.padding=expanded?'10px 14px 6px':'7px 12px';
+        $('cbTitle').style.fontSize=expanded?'16px':'13px';
+        controls.style.height=expanded?'62px':'0px';
+        controls.style.opacity=expanded?'1':'0';
+        controls.style.marginTop=expanded?'6px':'0px';
+        controls.style.pointerEvents=expanded?'auto':'none';
+      };
       ov.querySelector('#cbCloseGame').onclick = () => { ov.remove();
-        pl.style.width='min(94vw,520px)';pl.style.padding='16px 18px 14px';pl.style.bottom='16px';pl.style.top='auto';pl.style.left='50%';pl.style.right='auto';pl.style.transform='translateX(-50%)';
-        ['cbArt','cbSeekRow','cbVolRow','cbLoop'].forEach(id=>document.getElementById(id).style.display='');
+        pl.style.cssText=origStyle; $('cbTitle').style.cssText=origTitle;
+        arrow.style.display='none'; arrow.onclick=null;
+        controls.style.height='';controls.style.opacity='';controls.style.marginTop='8px';controls.style.pointerEvents='';
+        ['cbArt','cbSeekRow','cbVolRow','cbLoop','cbLabel','cbArtist'].forEach(id=>document.getElementById(id).style.display='');
         document.getElementById('cbArt').style.display='flex'; };
     });
   });
